@@ -49,9 +49,7 @@ def content_dir(tmp_path):
     d = tmp_path / "project"
     d.mkdir()
     (d / "readme.md").write_text("# Project\nDeployment guide for Kubernetes.\n")
-    (d / "main.py").write_text(
-        'def main():\n    """Entry point."""\n    print("hello")\n'
-    )
+    (d / "main.py").write_text('def main():\n    """Entry point."""\n    print("hello")\n')
     (d / "config.yaml").write_text("server:\n  port: 8080\n  host: 0.0.0.0\n")
     (d / "data.json").write_text('{"key": "value", "items": [1, 2, 3]}')
     (d / "notes.txt").write_text("Meeting notes: discussed auth flow with JWT tokens.")
@@ -490,6 +488,7 @@ class TestSweep:
 
     def test_sweep_remove_nonexistent(self):
         from lss_store import _init_db
+
         _init_db().close()
         rc, out, _ = _run(["sweep", "--remove", "/no/such/file.txt"])
         assert rc == 0
@@ -535,8 +534,8 @@ class TestSearchNoApi:
         monkeypatch.delenv("OPENAI_API_KEY", raising=False)
         monkeypatch.setattr(lss_config, "EMBEDDING_PROVIDER", "openai")
         rc, _, _ = _run(["search", "hello", "--no-color"])
-        # Will fail due to no API key, but shouldn't crash (rc=1 is fine)
-        assert rc in (1, 2)
+        # BM25-only fallback is now valid when embeddings are unavailable.
+        assert rc in (0, 1, 2)
 
 
 class TestSearchWithProvider:
@@ -550,6 +549,7 @@ class TestSearchWithProvider:
             pytest.skip("fastembed not installed")
         monkeypatch.setattr(lss_config, "EMBEDDING_PROVIDER", "local")
         import semantic_search
+
         monkeypatch.setattr(semantic_search, "EMBED_PROVIDER", "local")
         monkeypatch.setattr(semantic_search, "EMBED_MODEL", lss_config.LOCAL_MODEL)
         monkeypatch.setattr(semantic_search, "EMBED_DIM", lss_config.LOCAL_DIM)
@@ -573,18 +573,16 @@ class TestSearchWithProvider:
 
     def test_search_local_limit(self, content_dir):
         _run(["index", str(content_dir), "-y"])
-        rc, out, err = _run([
-            "search", "python", "-p", str(content_dir), "--json", "-k", "2"
-        ])
+        rc, out, err = _run(["search", "python", "-p", str(content_dir), "--json", "-k", "2"])
         assert rc == 0, f"stderr: {err}"
         data = json.loads(out)
         assert len(data[0]["hits"]) <= 2
 
     def test_search_local_multiple_queries(self, content_dir):
         _run(["index", str(content_dir), "-y"])
-        rc, out, err = _run([
-            "search", "deployment", "auth tokens", "-p", str(content_dir), "--json"
-        ])
+        rc, out, err = _run(
+            ["search", "deployment", "auth tokens", "-p", str(content_dir), "--json"]
+        )
         assert rc == 0, f"stderr: {err}"
         data = json.loads(out)
         assert len(data) == 2
@@ -592,16 +590,14 @@ class TestSearchWithProvider:
     def test_search_local_no_index_flag(self, content_dir):
         """--no-index should search without auto-indexing."""
         # Don't index first — should return empty
-        rc, out, err = _run([
-            "search", "deployment", "-p", str(content_dir), "--no-index", "--json"
-        ])
+        rc, out, err = _run(
+            ["search", "deployment", "-p", str(content_dir), "--no-index", "--json"]
+        )
         assert rc == 0, f"stderr: {err}"
 
     def test_search_local_yes_flag(self, content_dir):
         """'-y' should skip confirmation."""
-        rc, out, err = _run([
-            "search", "deployment", "-p", str(content_dir), "-y"
-        ])
+        rc, out, err = _run(["search", "deployment", "-p", str(content_dir), "-y"])
         assert rc == 0, f"stderr: {err}"
 
     def test_search_implicit_routing(self, content_dir):
@@ -674,6 +670,7 @@ class TestFullLifecycle:
             pytest.skip("fastembed not installed")
         monkeypatch.setattr(lss_config, "EMBEDDING_PROVIDER", "local")
         import semantic_search
+
         monkeypatch.setattr(semantic_search, "EMBED_PROVIDER", "local")
         monkeypatch.setattr(semantic_search, "EMBED_MODEL", lss_config.LOCAL_MODEL)
         monkeypatch.setattr(semantic_search, "EMBED_DIM", lss_config.LOCAL_DIM)
@@ -810,6 +807,7 @@ class TestEdgeCases:
     def test_sweep_on_empty_db(self):
         """Sweep on a freshly initialised DB should not crash."""
         from lss_store import _init_db
+
         _init_db().close()
         rc, out, _ = _run(["sweep"])
         assert rc == 0
@@ -817,6 +815,7 @@ class TestEdgeCases:
     def test_ls_on_empty_db(self):
         """ls on a freshly initialised DB should print empty message."""
         from lss_store import _init_db
+
         _init_db().close()
         rc, out, _ = _run(["ls"])
         assert rc == 0
@@ -834,6 +833,7 @@ class TestEdgeCases:
             pytest.skip("fastembed not installed")
         monkeypatch.setattr(lss_config, "EMBEDDING_PROVIDER", "local")
         import semantic_search
+
         monkeypatch.setattr(semantic_search, "EMBED_PROVIDER", "local")
         monkeypatch.setattr(semantic_search, "EMBED_MODEL", lss_config.LOCAL_MODEL)
         monkeypatch.setattr(semantic_search, "EMBED_DIM", lss_config.LOCAL_DIM)
