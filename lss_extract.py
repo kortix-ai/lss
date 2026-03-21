@@ -18,8 +18,187 @@ Supported formats:
 """
 
 import json
+import sqlite3
 import re
 from pathlib import Path
+
+
+SQLITE_EXTENSIONS = {".sqlite", ".sqlite3", ".db", ".db3", ".s3db"}
+SQLITE_HEADER = b"SQLite format 3\x00"
+
+_SQLITE_SKIP_TABLE_PATTERNS = (
+    re.compile(r"^sqlite_", re.I),
+    re.compile(r"_fts", re.I),
+    re.compile(r"_vocab", re.I),
+    re.compile(r"^__drizzle_migrations$", re.I),
+    re.compile(r"embedding", re.I),
+    re.compile(r"vector", re.I),
+    re.compile(r"cache", re.I),
+)
+
+_SECRET_PATTERNS = [
+    re.compile(r"\bsk-[A-Za-z0-9]{16,}\b"),
+    re.compile(r"\b(?:ghp|github_pat)_[A-Za-z0-9_]{20,}\b"),
+    re.compile(r"\bBearer\s+[A-Za-z0-9._\-]{20,}\b", re.I),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"),
+    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
+]
+
+
+def is_sqlite_file(file_path: str) -> bool:
+    """Return True when the file is a real SQLite database."""
+    path = Path(file_path)
+    if path.suffix.lower() not in SQLITE_EXTENSIONS:
+        return False
+    try:
+        with path.open("rb") as f:
+            return f.read(len(SQLITE_HEADER)) == SQLITE_HEADER
+    except Exception:
+        return False
+
+
+def _redact_secrets(text: str) -> str:
+    out = text
+    for pattern in _SECRET_PATTERNS:
+        out = pattern.sub("[REDACTED]", out)
+    return out
+
+
+def _flatten_jsonish(value: str) -> str:
+    text = value.strip()
+    if not text or text[0] not in "[{":
+        return _redact_secrets(text)
+    try:
+        obj = json.loads(text)
+    except Exception:
+        return _redact_secrets(text)
+
+    parts = []
+
+    def _walk(prefix: str, node):
+        if isinstance(node, dict):
+            for key, val in node.items():
+                _walk(f"{prefix}.{key}" if prefix else str(key), val)
+        elif isinstance(node, list):
+            for idx, val in enumerate(node[:10]):
+                _walk(f"{prefix}[{idx}]", val)
+            if len(node) > 10:
+                parts.append(f"{prefix}[...] : ({len(node)} items)")
+        elif node is not None:
+            raw = str(node).strip()
+            if raw:
+                parts.append(f"{prefix}: {_redact_secrets(raw[:600])}")
+
+    _walk("", obj)
+    return "\n".join(parts[:80])
+
+
+def _normalize_sqlite_scalar(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return ""
+    text = str(value).strip()
+    if not text:
+        return ""
+    text = _flatten_jsonish(text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:4000]
+
+
+def _sqlite_row_documents(file_path: str) -> list[dict[str, str]]:
+    """Extract a SQLite DB into row-level text documents for indexing."""
+    path = Path(file_path)
+    if not is_sqlite_file(str(path)):
+        return []
+
+    max_rows = 5000
+    try:
+        max_rows = int(__import__("os").environ.get("LSS_SQLITE_MAX_ROWS_PER_TABLE", "5000"))
+    except Exception:
+        max_rows = 5000
+
+    documents: list[dict[str, str]] = []
+    try:
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        con.row_factory = sqlite3.Row
+    except Exception:
+        return []
+
+    try:
+        tables = con.execute(
+            "SELECT name, sql FROM sqlite_master WHERE type='table' ORDER BY name"
+        ).fetchall()
+        for table in tables:
+            table_name = table["name"]
+            if any(p.search(table_name) for p in _SQLITE_SKIP_TABLE_PATTERNS):
+                continue
+
+            try:
+                cols = con.execute(f'PRAGMA table_info("{table_name}")').fetchall()
+            except Exception:
+                continue
+            if not cols:
+                continue
+
+            pk_cols = [c["name"] for c in cols if c["pk"]]
+            col_names = [c["name"] for c in cols]
+
+            try:
+                rows = con.execute(
+                    f'SELECT rowid AS __lss_rowid__, * FROM "{table_name}" LIMIT ?',
+                    (max_rows,),
+                ).fetchall()
+            except Exception:
+                continue
+
+            for row in rows:
+                row_ident_parts = []
+                for pk in pk_cols:
+                    raw = row[pk]
+                    if raw is not None and str(raw).strip():
+                        row_ident_parts.append(f"{pk}={raw}")
+                if not row_ident_parts:
+                    row_ident_parts.append(f"rowid={row['__lss_rowid__']}")
+
+                lines = [
+                    f"Source: {path}",
+                    f"Database: {path.name}",
+                    f"Table: {table_name}",
+                    f"Row: {' '.join(row_ident_parts)}",
+                    "Columns:",
+                ]
+
+                included = 0
+                for col in col_names:
+                    text = _normalize_sqlite_scalar(row[col])
+                    if not text:
+                        continue
+                    included += 1
+                    lines.append(f"{col}: {text}")
+
+                if included == 0:
+                    continue
+
+                row_key = "_".join(row_ident_parts).replace(" ", "_").replace(":", "_")
+                row_key = re.sub(r"[^A-Za-z0-9_=.-]+", "_", row_key)[:180]
+                documents.append(
+                    {
+                        "id_suffix": f"sqlite::{table_name}::{row_key}",
+                        "text": "\n".join(lines)[:16000],
+                    }
+                )
+    finally:
+        con.close()
+
+    return documents
+
+
+def extract_documents(file_path: str) -> list[dict[str, str]]:
+    """Return structured documents for formats that need row-aware indexing."""
+    if is_sqlite_file(file_path):
+        return _sqlite_row_documents(file_path)
+    return []
 
 
 # ── PDF ──────────────────────────────────────────────────────────────────────
@@ -29,12 +208,14 @@ def extract_pdf(file_path: str) -> str:
     """Extract text from a PDF using pdfminer.six (layout-aware)."""
     try:
         from pdfminer.high_level import extract_text as _pdfminer_extract
+
         text = _pdfminer_extract(file_path)
         return text.strip() if text else ""
     except ImportError:
         # Fallback to PyPDF2 if pdfminer not installed
         try:
             import PyPDF2
+
             text = ""
             with open(file_path, "rb") as f:
                 reader = PyPDF2.PdfReader(f)
@@ -56,6 +237,7 @@ def extract_docx(file_path: str) -> str:
     """Extract text from a DOCX file (paragraphs, headings, tables)."""
     try:
         from docx import Document
+
         doc = Document(file_path)
         parts = []
 
@@ -84,6 +266,7 @@ def extract_xlsx(file_path: str) -> str:
     """Extract text from an XLSX file (all sheets, cell values)."""
     try:
         from openpyxl import load_workbook
+
         wb = load_workbook(file_path, read_only=True, data_only=True)
         parts = []
 
@@ -108,6 +291,7 @@ def extract_pptx(file_path: str) -> str:
     """Extract text from a PPTX file (slide text + speaker notes)."""
     try:
         from pptx import Presentation
+
         prs = Presentation(file_path)
         parts = []
 
@@ -151,6 +335,7 @@ def extract_html(file_path: str) -> str:
             return ""
 
         from bs4 import BeautifulSoup
+
         soup = BeautifulSoup(text, "html.parser")
 
         # Remove script and style elements
@@ -207,6 +392,7 @@ def extract_email(file_path: str) -> str:
                             # Strip HTML tags
                             try:
                                 from bs4 import BeautifulSoup
+
                                 soup = BeautifulSoup(payload, "html.parser")
                                 body_text = soup.get_text(separator="\n", strip=True)
                             except ImportError:

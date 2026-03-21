@@ -117,9 +117,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for full pipeline detail.
 | Code | `.py`, `.js`, `.ts`, `.go`, `.rs`, `.java`, `.c`, `.cpp`, `.rb`, `.php`, `.swift`, `.kt`, +40 more |
 | Markup | `.md`, `.rst`, `.tex`, `.html`, `.xml`, `.yaml`, `.json`, `.toml` |
 | Documents | `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.eml` |
-| Data | `.csv`, `.jsonl`, `.tsv` |
+| Data | `.csv`, `.jsonl`, `.tsv`, SQLite `.db/.sqlite/.sqlite3` |
 
-Extraction via pdfminer.six, python-docx, openpyxl, python-pptx, beautifulsoup4 (all optional — missing libs skip silently). Unknown extensions skipped by default; add with `lss include add .ext`.
+Extraction via pdfminer.six, python-docx, openpyxl, python-pptx, beautifulsoup4, and built-in SQLite row extraction. Unknown extensions skipped by default; add with `lss include add .ext`.
 
 ---
 

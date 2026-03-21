@@ -18,183 +18,483 @@ import lss_extract
 # Extensions we KNOW contain indexable text or have dedicated extractors.
 INDEXED_EXTENSIONS = {
     # Text / documentation
-    '.txt', '.md', '.markdown', '.rst', '.org', '.adoc', '.tex', '.rtf',
-    '.text', '.log',
+    ".txt",
+    ".md",
+    ".markdown",
+    ".rst",
+    ".org",
+    ".adoc",
+    ".tex",
+    ".rtf",
+    ".text",
+    ".log",
     # Code — Python
-    '.py', '.pyi', '.pyw',
+    ".py",
+    ".pyi",
+    ".pyw",
     # Code — JavaScript / TypeScript
-    '.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs', '.vue', '.svelte',
+    ".js",
+    ".ts",
+    ".jsx",
+    ".tsx",
+    ".mjs",
+    ".cjs",
+    ".vue",
+    ".svelte",
     # Code — Systems
-    '.c', '.h', '.cpp', '.hpp', '.cc', '.hh', '.cxx', '.hxx',
-    '.go', '.rs', '.zig',
+    ".c",
+    ".h",
+    ".cpp",
+    ".hpp",
+    ".cc",
+    ".hh",
+    ".cxx",
+    ".hxx",
+    ".go",
+    ".rs",
+    ".zig",
     # Code — JVM
-    '.java', '.kt', '.kts', '.scala', '.clj', '.cljs', '.groovy', '.gradle',
+    ".java",
+    ".kt",
+    ".kts",
+    ".scala",
+    ".clj",
+    ".cljs",
+    ".groovy",
+    ".gradle",
     # Code — .NET
-    '.cs', '.fs', '.vb', '.csproj', '.fsproj',
+    ".cs",
+    ".fs",
+    ".vb",
+    ".csproj",
+    ".fsproj",
     # Code — Scripting
-    '.rb', '.php', '.pl', '.pm', '.lua', '.r', '.R', '.jl',
+    ".rb",
+    ".php",
+    ".pl",
+    ".pm",
+    ".lua",
+    ".r",
+    ".R",
+    ".jl",
     # Code — Mobile / Apple
-    '.swift', '.m', '.mm',
+    ".swift",
+    ".m",
+    ".mm",
     # Code — Functional
-    '.hs', '.ml', '.mli', '.ex', '.exs', '.erl',
+    ".hs",
+    ".ml",
+    ".mli",
+    ".ex",
+    ".exs",
+    ".erl",
     # Shell / scripts
-    '.sh', '.bash', '.zsh', '.fish', '.ps1', '.bat', '.cmd',
+    ".sh",
+    ".bash",
+    ".zsh",
+    ".fish",
+    ".ps1",
+    ".bat",
+    ".cmd",
     # Web
-    '.html', '.htm', '.css', '.scss', '.sass', '.less',
-    '.xml', '.xsl', '.xslt', '.svg',
+    ".html",
+    ".htm",
+    ".css",
+    ".scss",
+    ".sass",
+    ".less",
+    ".xml",
+    ".xsl",
+    ".xslt",
+    ".svg",
     # Data (text-based)
-    '.json', '.jsonl', '.ndjson',
-    '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf', '.properties',
-    '.csv', '.tsv',
-    '.env.example', '.env.template',
+    ".json",
+    ".jsonl",
+    ".ndjson",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".ini",
+    ".cfg",
+    ".conf",
+    ".properties",
+    ".csv",
+    ".tsv",
+    ".env.example",
+    ".env.template",
     # Query / schema
-    '.sql', '.graphql', '.gql', '.prisma',
+    ".sql",
+    ".graphql",
+    ".gql",
+    ".prisma",
     # Config files
-    '.editorconfig', '.eslintrc', '.prettierrc', '.babelrc',
-    '.npmrc', '.yarnrc',
+    ".editorconfig",
+    ".eslintrc",
+    ".prettierrc",
+    ".babelrc",
+    ".npmrc",
+    ".yarnrc",
     # Documents with dedicated extractors (lss_extract.py)
-    '.pdf', '.docx', '.xlsx', '.pptx', '.eml',
+    ".pdf",
+    ".docx",
+    ".xlsx",
+    ".pptx",
+    ".eml",
+    # SQLite databases (validated by file header before indexing)
+    ".sqlite",
+    ".sqlite3",
+    ".db",
+    ".db3",
+    ".s3db",
     # Misc text
-    '.diff', '.patch',
+    ".diff",
+    ".patch",
 }
 
 # Well-known filenames WITHOUT extensions that we should index.
 KNOWN_EXTENSIONLESS = {
-    'Makefile', 'GNUmakefile', 'makefile',
-    'Dockerfile', 'Containerfile',
-    'Vagrantfile', 'Procfile', 'Brewfile',
-    'Gemfile', 'Rakefile', 'Guardfile',
-    'LICENSE', 'LICENCE', 'COPYING', 'NOTICE',
-    'README', 'CHANGELOG', 'CHANGES', 'HISTORY', 'AUTHORS', 'CONTRIBUTORS',
-    'INSTALL', 'TODO', 'HACKING',
-    '.gitignore', '.gitattributes', '.gitmodules',
-    '.dockerignore', '.editorconfig', '.eslintignore',
-    '.prettierignore', '.npmignore', '.slugignore',
-    '.flake8', '.pylintrc', '.rubocop.yml',
-    '.clang-format', '.clang-tidy',
-    'CMakeLists.txt',  # has extension but worth calling out
-    'go.mod', 'go.sum',
-    'requirements.txt', 'constraints.txt',
-    'setup.py', 'setup.cfg',
+    "Makefile",
+    "GNUmakefile",
+    "makefile",
+    "Dockerfile",
+    "Containerfile",
+    "Vagrantfile",
+    "Procfile",
+    "Brewfile",
+    "Gemfile",
+    "Rakefile",
+    "Guardfile",
+    "LICENSE",
+    "LICENCE",
+    "COPYING",
+    "NOTICE",
+    "README",
+    "CHANGELOG",
+    "CHANGES",
+    "HISTORY",
+    "AUTHORS",
+    "CONTRIBUTORS",
+    "INSTALL",
+    "TODO",
+    "HACKING",
+    ".gitignore",
+    ".gitattributes",
+    ".gitmodules",
+    ".dockerignore",
+    ".editorconfig",
+    ".eslintignore",
+    ".prettierignore",
+    ".npmignore",
+    ".slugignore",
+    ".flake8",
+    ".pylintrc",
+    ".rubocop.yml",
+    ".clang-format",
+    ".clang-tidy",
+    "CMakeLists.txt",  # has extension but worth calling out
+    "go.mod",
+    "go.sum",
+    "requirements.txt",
+    "constraints.txt",
+    "setup.py",
+    "setup.cfg",
 }
 
 EXCLUDED_DIRS = {
     # Version control
-    '.git', '.svn', '.hg', '.bzr', '.fossil',
+    ".git",
+    ".svn",
+    ".hg",
+    ".bzr",
+    ".fossil",
     # Dependencies / package managers
-    'node_modules', 'vendor', 'bower_components', '.pnpm', '.yarn',
-    'jspm_packages', 'web_modules',
+    "node_modules",
+    "vendor",
+    "bower_components",
+    ".pnpm",
+    ".yarn",
+    "jspm_packages",
+    "web_modules",
     # Python
-    '__pycache__', '.venv', 'venv', 'env', '.env', '.tox',
-    '.pytest_cache', '.mypy_cache', '.ruff_cache', '.pytype',
-    'site-packages', '.eggs', '*.egg-info',
+    "__pycache__",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    ".tox",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".pytype",
+    "site-packages",
+    ".eggs",
+    "*.egg-info",
     # Ruby
-    '.bundle', 'vendor/bundle',
+    ".bundle",
+    "vendor/bundle",
     # Rust
-    'target',
+    "target",
     # Go
-    'vendor',
+    "vendor",
     # Java / JVM
-    '.gradle', '.mvn', '.m2',
+    ".gradle",
+    ".mvn",
+    ".m2",
     # .NET
-    'bin', 'obj', 'packages',
+    "bin",
+    "obj",
+    "packages",
     # Build outputs
-    'dist', 'build', '_build', 'out', 'output', '.output',
-    '.next', '.nuxt', '.svelte-kit', '.vercel', '.netlify',
-    '.parcel-cache', '.webpack', '.rollup.cache',
+    "dist",
+    "build",
+    "_build",
+    "out",
+    "output",
+    ".output",
+    ".next",
+    ".nuxt",
+    ".svelte-kit",
+    ".vercel",
+    ".netlify",
+    ".parcel-cache",
+    ".webpack",
+    ".rollup.cache",
     # IDEs / editors
-    '.idea', '.vscode', '.vs', '.eclipse', '.settings',
-    '.project', '.classpath', '.factorypath',
+    ".idea",
+    ".vscode",
+    ".vs",
+    ".eclipse",
+    ".settings",
+    ".project",
+    ".classpath",
+    ".factorypath",
     # OS junk
-    '.DS_Store', 'Thumbs.db', '.Spotlight-V100', '.Trashes',
-    'ehthumbs.db', 'Desktop.ini', '$RECYCLE.BIN',
+    ".DS_Store",
+    "Thumbs.db",
+    ".Spotlight-V100",
+    ".Trashes",
+    "ehthumbs.db",
+    "Desktop.ini",
+    "$RECYCLE.BIN",
     # Caches / temp
-    '.cache', '.tmp', 'tmp', 'temp', '.temp',
-    '.sass-cache', '.eslintcache', '.stylelintcache',
+    ".cache",
+    ".tmp",
+    "tmp",
+    "temp",
+    ".temp",
+    ".sass-cache",
+    ".eslintcache",
+    ".stylelintcache",
     # Test / coverage
-    'coverage', '.nyc_output', 'htmlcov', '.coverage',
-    '__snapshots__', '.jest',
+    "coverage",
+    ".nyc_output",
+    "htmlcov",
+    ".coverage",
+    "__snapshots__",
+    ".jest",
     # Containers / infra
-    '.terraform', '.vagrant', '.docker',
+    ".terraform",
+    ".vagrant",
+    ".docker",
     # Monorepo / tooling
-    '.turbo', '.nx', '.rush',
+    ".turbo",
+    ".nx",
+    ".rush",
     # Data / logs (usually large and noisy)
-    'logs', 'log',
+    "logs",
+    "log",
     # LSS's own data
-    '.lss',
+    ".lss",
 }
 
 # File extensions that are ALWAYS binary — skip without opening the file.
 # This is a fast-path optimisation: _is_text_file won't even read bytes.
 BINARY_EXTENSIONS = {
     # Images
-    '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.ico', '.icns',
-    '.tiff', '.tif', '.webp', '.avif', '.heic', '.heif',
-    '.psd', '.ai', '.eps', '.raw', '.cr2', '.nef', '.svg',
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".bmp",
+    ".ico",
+    ".icns",
+    ".tiff",
+    ".tif",
+    ".webp",
+    ".avif",
+    ".heic",
+    ".heif",
+    ".psd",
+    ".ai",
+    ".eps",
+    ".raw",
+    ".cr2",
+    ".nef",
+    ".svg",
     # Video
-    '.mp4', '.avi', '.mov', '.mkv', '.wmv', '.flv', '.webm',
-    '.m4v', '.mpg', '.mpeg', '.3gp',
+    ".mp4",
+    ".avi",
+    ".mov",
+    ".mkv",
+    ".wmv",
+    ".flv",
+    ".webm",
+    ".m4v",
+    ".mpg",
+    ".mpeg",
+    ".3gp",
     # Audio
-    '.mp3', '.wav', '.ogg', '.flac', '.aac', '.wma', '.m4a',
-    '.opus', '.mid', '.midi',
+    ".mp3",
+    ".wav",
+    ".ogg",
+    ".flac",
+    ".aac",
+    ".wma",
+    ".m4a",
+    ".opus",
+    ".mid",
+    ".midi",
     # Archives / compressed
-    '.zip', '.tar', '.gz', '.bz2', '.xz', '.7z', '.rar',
-    '.tgz', '.tar.gz', '.tar.bz2', '.tar.xz', '.zst',
-    '.dmg', '.iso', '.img',
+    ".zip",
+    ".tar",
+    ".gz",
+    ".bz2",
+    ".xz",
+    ".7z",
+    ".rar",
+    ".tgz",
+    ".tar.gz",
+    ".tar.bz2",
+    ".tar.xz",
+    ".zst",
+    ".dmg",
+    ".iso",
+    ".img",
     # Compiled / bytecode
-    '.pyc', '.pyo', '.class', '.o', '.obj', '.so', '.dylib',
-    '.dll', '.exe', '.bin', '.elf', '.wasm',
-    '.a', '.lib', '.ko',
+    ".pyc",
+    ".pyo",
+    ".class",
+    ".o",
+    ".obj",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".bin",
+    ".elf",
+    ".wasm",
+    ".a",
+    ".lib",
+    ".ko",
     # Documents (binary formats we CAN'T extract — formats we CAN extract
     # are handled by lss_extract and NOT listed here)
-    '.doc',  # legacy Word (needs LibreOffice — too heavy)
-    '.ppt',  # legacy PowerPoint
-    '.xls',  # legacy Excel (openpyxl handles .xlsx only)
-    '.odt', '.ods', '.odp', '.pages', '.numbers', '.key',
+    ".doc",  # legacy Word (needs LibreOffice — too heavy)
+    ".ppt",  # legacy PowerPoint
+    ".xls",  # legacy Excel (openpyxl handles .xlsx only)
+    ".odt",
+    ".ods",
+    ".odp",
+    ".pages",
+    ".numbers",
+    ".key",
     # Fonts
-    '.ttf', '.otf', '.woff', '.woff2', '.eot',
-    # Database files
-    '.db', '.sqlite', '.sqlite3', '.mdb', '.accdb',
-    '.db-wal', '.db-shm',
+    ".ttf",
+    ".otf",
+    ".woff",
+    ".woff2",
+    ".eot",
+    # Database sidecars / non-SQLite DBs
+    ".mdb",
+    ".accdb",
+    ".db-wal",
+    ".db-shm",
     # Package files
-    '.deb', '.rpm', '.apk', '.msi', '.pkg', '.snap',
+    ".deb",
+    ".rpm",
+    ".apk",
+    ".msi",
+    ".pkg",
+    ".snap",
     # Serialized / binary data
-    '.pkl', '.pickle', '.npy', '.npz', '.h5', '.hdf5',
-    '.parquet', '.avro', '.arrow', '.feather',
-    '.pb', '.onnx', '.pt', '.pth', '.safetensors',
-    '.dat', '.bin',
+    ".pkl",
+    ".pickle",
+    ".npy",
+    ".npz",
+    ".h5",
+    ".hdf5",
+    ".parquet",
+    ".avro",
+    ".arrow",
+    ".feather",
+    ".pb",
+    ".onnx",
+    ".pt",
+    ".pth",
+    ".safetensors",
+    ".dat",
+    ".bin",
     # Certificates / keys (also sensitive)
-    '.p12', '.pfx', '.pem', '.der', '.cer', '.crt', '.key',
+    ".p12",
+    ".pfx",
+    ".pem",
+    ".der",
+    ".cer",
+    ".crt",
+    ".key",
     # Misc binary
-    '.blend', '.fbx', '.glb', '.gltf', '.usd', '.usda',
-    '.swf', '.fla',
+    ".blend",
+    ".fbx",
+    ".glb",
+    ".gltf",
+    ".usd",
+    ".usda",
+    ".swf",
+    ".fla",
     # Lock files (text but useless for search)
-    '.lock',
+    ".lock",
     # Log files (constantly changing, mostly noise)
-    '.log',
+    ".log",
     # Source maps (huge, generated)
-    '.map',
+    ".map",
     # Minified files
-    '.min.js', '.min.css',
+    ".min.js",
+    ".min.css",
 }
 
 # File NAMES (exact match, case-sensitive) to always skip.
 EXCLUDED_FILES = {
     # Lock files
-    'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml',
-    'Gemfile.lock', 'Pipfile.lock', 'poetry.lock', 'uv.lock',
-    'composer.lock', 'Cargo.lock', 'go.sum', 'flake.lock',
+    "package-lock.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+    "Gemfile.lock",
+    "Pipfile.lock",
+    "poetry.lock",
+    "uv.lock",
+    "composer.lock",
+    "Cargo.lock",
+    "go.sum",
+    "flake.lock",
     # Generated
-    '.gitattributes', '.gitmodules',
+    ".gitattributes",
+    ".gitmodules",
     # Environment / secrets
-    '.env', '.env.local', '.env.production', '.env.development',
-    '.env.staging', '.env.test',
+    ".env",
+    ".env.local",
+    ".env.production",
+    ".env.development",
+    ".env.staging",
+    ".env.test",
     # OS
-    '.DS_Store', 'Thumbs.db', 'desktop.ini',
+    ".DS_Store",
+    "Thumbs.db",
+    "desktop.ini",
     # npm
-    '.npmrc', '.npmignore',
+    ".npmrc",
+    ".npmignore",
     # Python
-    'pip-log.txt', 'pip-delete-this-directory.txt',
+    "pip-log.txt",
+    "pip-delete-this-directory.txt",
 }
 
 # Maximum file size to index (skip huge files that blow up memory/API costs)
@@ -205,6 +505,7 @@ MAX_FILE_SIZE = int(os.environ.get("LSS_MAX_FILE_SIZE", 2 * 1024 * 1024))  # 2 M
 _file_cache = OrderedDict()
 _cache_limit = 8192  # large enough for big directories
 
+
 def _cache_put(key, value):
     """Add to LRU cache, evicting oldest if over limit."""
     _file_cache[key] = value
@@ -212,7 +513,9 @@ def _cache_put(key, value):
     if len(_file_cache) > _cache_limit:
         _file_cache.popitem(last=False)
 
+
 # ── Hashing ──────────────────────────────────────────────────────────────────
+
 
 def _content_sig(file_path):
     """Content-based signature (path-agnostic)"""
@@ -222,7 +525,7 @@ def _content_sig(file_path):
     if size <= 64 * 1024 * 1024:  # ≤64MB: full hash
         return hashlib.md5(p.read_bytes()).hexdigest()
 
-    with open(p, 'rb') as f:
+    with open(p, "rb") as f:
         first = f.read(65536)
         f.seek(size // 2)
         middle = f.read(65536)
@@ -241,16 +544,19 @@ def _path_uid(resolved_path):
     get distinct file_uid values (the old content-based uid caused
     INSERT OR REPLACE collisions — only one path survived per content hash).
     """
-    return "f_" + hashlib.md5(str(resolved_path).encode('utf-8')).hexdigest()
+    return "f_" + hashlib.md5(str(resolved_path).encode("utf-8")).hexdigest()
+
 
 def _text_hash(text):
     """Hash for text chunks - 16-byte binary MD5 for space efficiency"""
-    return hashlib.md5(text.encode('utf-8')).digest()
+    return hashlib.md5(text.encode("utf-8")).digest()
+
 
 def _get_file_cache_key(path):
     """Fast cache key for file stats"""
     stat = path.stat()
     return (str(path), stat.st_size, int(stat.st_mtime), lss_config.VERSION_KEY)
+
 
 def _check_file_cached(file_path):
     """Fast check if file is already indexed - avoids expensive hashing"""
@@ -267,7 +573,7 @@ def _check_file_cached(file_path):
         stat = path.stat()
         row = cur.execute(
             "SELECT file_uid, content_sig FROM files WHERE path = ? AND size = ? AND mtime = ? AND version = ?",
-            (str(path), stat.st_size, stat.st_mtime, lss_config.VERSION_KEY)
+            (str(path), stat.st_size, stat.st_mtime, lss_config.VERSION_KEY),
         ).fetchone()
         if row:
             _cache_put(cache_key, row[0])
@@ -276,7 +582,9 @@ def _check_file_cached(file_path):
     finally:
         con.close()
 
+
 # ── Database ─────────────────────────────────────────────────────────────────
+
 
 def _init_db():
     """Initialize LSS database with optimal pragmas."""
@@ -326,7 +634,9 @@ def _init_db():
     con.commit()
     return con
 
+
 # ── Text detection ───────────────────────────────────────────────────────────
+
 
 def _is_text_file(file_path):
     """Detect if a file contains text content.
@@ -338,6 +648,8 @@ def _is_text_file(file_path):
     ext = path.suffix.lower()
     name = path.name
 
+    if ext in lss_extract.SQLITE_EXTENSIONS:
+        return lss_extract.is_sqlite_file(str(path))
     if ext in BINARY_EXTENSIONS:
         return False
     if name in EXCLUDED_FILES:
@@ -349,25 +661,27 @@ def _is_text_file(file_path):
     if size == 0 or size > MAX_FILE_SIZE:
         return False
     # Binary-format files with dedicated extractors
-    if ext in ('.pdf', '.docx', '.xlsx', '.pptx', '.eml'):
+    if ext in (".pdf", ".docx", ".xlsx", ".pptx", ".eml"):
         return True
 
     try:
-        with open(path, 'rb') as f:
+        with open(path, "rb") as f:
             chunk = f.read(8192)
         if not chunk:
             return False
-        if b'\0' in chunk:
+        if b"\0" in chunk:
             return False
         try:
-            chunk.decode('utf-8')
+            chunk.decode("utf-8")
             return True
         except UnicodeDecodeError:
             pass
-        for encoding in ['latin-1', 'cp1252', 'iso-8859-1']:
+        for encoding in ["latin-1", "cp1252", "iso-8859-1"]:
             try:
                 chunk.decode(encoding)
-                printable_ratio = sum(1 for b in chunk if 32 <= b <= 126 or b in [9, 10, 13]) / len(chunk)
+                printable_ratio = sum(1 for b in chunk if 32 <= b <= 126 or b in [9, 10, 13]) / len(
+                    chunk
+                )
                 return printable_ratio > 0.7
             except UnicodeDecodeError:
                 continue
@@ -375,7 +689,9 @@ def _is_text_file(file_path):
     except Exception:
         return False
 
+
 # ── Text extraction ──────────────────────────────────────────────────────────
+
 
 def _extract_text(file_path):
     """Extract text from supported file types.
@@ -385,6 +701,44 @@ def _extract_text(file_path):
     """
     return lss_extract.extract_text(str(file_path))
 
+
+def _extract_structured_documents(file_path):
+    """Extract row-aware structured documents for special formats like SQLite."""
+    return lss_extract.extract_documents(str(file_path))
+
+
+def _build_spans(file_path, raw_text=None):
+    """Return normalized spans ready for indexing.
+
+    For regular files this uses the existing chunking pipeline.
+    For structured sources like SQLite it returns one span per extracted document.
+    """
+    docs = _extract_structured_documents(file_path)
+    if docs:
+        spans = []
+        for doc in docs:
+            text = _normalize_text(doc.get("text", ""))
+            if not text:
+                continue
+            spans.append(
+                {
+                    "chunk_type": "sqlite",
+                    "text": text,
+                    "id_suffix": doc.get("id_suffix"),
+                }
+            )
+        return spans
+
+    text = raw_text if raw_text is not None else _extract_text(file_path)
+    chunk_input = _normalize_for_chunking(text)
+    spans = _smart_chunk(chunk_input, Path(file_path).suffix)
+    return [
+        {"chunk_type": chunk_type, "text": _normalize_text(span_text), "id_suffix": None}
+        for chunk_type, span_text in spans
+        if span_text
+    ]
+
+
 def _normalize_text(text):
     """Normalize text for indexing (FTS storage).
 
@@ -392,8 +746,9 @@ def _normalize_text(text):
     boundary detection works. This function is for the stored chunk text.
     """
     import unicodedata
-    text = unicodedata.normalize('NFKC', text or "")
-    return re.sub(r'\s+', ' ', text).strip()
+
+    text = unicodedata.normalize("NFKC", text or "")
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def _normalize_for_chunking(text: str) -> str:
@@ -403,8 +758,10 @@ def _normalize_for_chunking(text: str) -> str:
     _chunk_python can detect headings/definitions.
     """
     import unicodedata
-    t = unicodedata.normalize('NFKC', text or "")
+
+    t = unicodedata.normalize("NFKC", text or "")
     return t.replace("\r\n", "\n").replace("\r", "\n")
+
 
 def _span_chunk(text, words_per_span=220, stride=200):
     """Chunk text into overlapping spans of words."""
@@ -416,7 +773,7 @@ def _span_chunk(text, words_per_span=220, stride=200):
     start = 0
     while start < len(words):
         end = min(start + words_per_span, len(words))
-        chunk = ' '.join(words[start:end])
+        chunk = " ".join(words[start:end])
         spans.append(("simple", chunk))
         if end >= len(words):
             break
@@ -436,10 +793,7 @@ def _chunk_markdown(text, max_words=220, stride=200):
 
     # Split on markdown headings (# ... or ## ... etc.)
     # Also handles RST underline headings (===, ---, ~~~)
-    heading_pattern = _re.compile(
-        r'^(#{1,6}\s+.+)$|^(.+)\n([=\-~]{3,})$',
-        _re.MULTILINE
-    )
+    heading_pattern = _re.compile(r"^(#{1,6}\s+.+)$|^(.+)\n([=\-~]{3,})$", _re.MULTILINE)
 
     # Find all heading positions
     matches = list(heading_pattern.finditer(text))
@@ -455,7 +809,7 @@ def _chunk_markdown(text, max_words=220, stride=200):
             sections.append(section)
 
     # Include any preamble before the first heading
-    preamble = text[:matches[0].start()].strip()
+    preamble = text[: matches[0].start()].strip()
     if preamble:
         sections.insert(0, preamble)
 
@@ -484,7 +838,7 @@ def _chunk_python(text, max_words=220, stride=200):
 
     # Split on top-level def/class (lines starting with def or class, no indent)
     # Also match methods (indented def) for large classes
-    defn_pattern = _re.compile(r'^((?:class|def)\s+\w+)', _re.MULTILINE)
+    defn_pattern = _re.compile(r"^((?:class|def)\s+\w+)", _re.MULTILINE)
     matches = list(defn_pattern.finditer(text))
 
     if not matches:
@@ -493,7 +847,7 @@ def _chunk_python(text, max_words=220, stride=200):
     sections = []
 
     # Include preamble (imports, constants) before first definition
-    preamble = text[:matches[0].start()].strip()
+    preamble = text[: matches[0].start()].strip()
     if preamble:
         sections.append(preamble)
 
@@ -535,41 +889,45 @@ def _smart_chunk(text, file_ext, words_per_span=220, stride=200):
     ext = file_ext.lower()
 
     # Markdown / RST — split on headings
-    if ext in ('.md', '.markdown', '.rst', '.adoc', '.org'):
+    if ext in (".md", ".markdown", ".rst", ".adoc", ".org"):
         return _chunk_markdown(text, words_per_span, stride)
 
     # Python — split on def/class boundaries
-    if ext in ('.py', '.pyi', '.pyw'):
+    if ext in (".py", ".pyi", ".pyw"):
         return _chunk_python(text, words_per_span, stride)
 
     # Everything else — standard word-window chunking
     return _span_chunk(text, words_per_span, stride)
 
+
 # ── .gitignore parsing ───────────────────────────────────────────────────────
+
 
 def _parse_gitignore(gitignore_path):
     """Parse a .gitignore file into (file_patterns, dir_patterns) lists."""
     file_patterns = []
     dir_patterns = []
     try:
-        text = Path(gitignore_path).read_text(encoding='utf-8', errors='replace')
+        text = Path(gitignore_path).read_text(encoding="utf-8", errors="replace")
         for line in text.splitlines():
             line = line.strip()
-            if not line or line.startswith('#'):
+            if not line or line.startswith("#"):
                 continue
             # Negation patterns (!) are too complex — skip them
-            if line.startswith('!'):
+            if line.startswith("!"):
                 continue
-            if line.endswith('/'):
+            if line.endswith("/"):
                 # Directory pattern
-                dir_patterns.append(line.rstrip('/'))
+                dir_patterns.append(line.rstrip("/"))
             else:
                 file_patterns.append(line)
     except Exception:
         pass
     return file_patterns, dir_patterns
 
+
 # ── File walking (os.walk with inclusion-based filtering) ────────────────────
+
 
 def _walk_text_files(base_path, extra_exclude_patterns=None):
     """Walk a directory tree with INCLUSION-BASED filtering.
@@ -601,7 +959,7 @@ def _walk_text_files(base_path, extra_exclude_patterns=None):
     dir_excludes = set(EXCLUDED_DIRS)
     file_globs = []
     for pat in cfg_patterns:
-        if '/' not in pat and '*' not in pat and '?' not in pat:
+        if "/" not in pat and "*" not in pat and "?" not in pat:
             dir_excludes.add(pat)
         file_globs.append(pat)
 
@@ -621,7 +979,7 @@ def _walk_text_files(base_path, extra_exclude_patterns=None):
             gitignore_stack.pop()
 
         # ── Parse .gitignore in this directory ──
-        gitignore_file = os.path.join(root, '.gitignore')
+        gitignore_file = os.path.join(root, ".gitignore")
         if os.path.isfile(gitignore_file):
             gi_files, gi_dirs = _parse_gitignore(gitignore_file)
             gitignore_stack.append((root, gi_files, gi_dirs))
@@ -634,7 +992,8 @@ def _walk_text_files(base_path, extra_exclude_patterns=None):
                 gi_dir_excludes.update(gi_dirs_pats)
 
         dirs[:] = [
-            d for d in dirs
+            d
+            for d in dirs
             if d not in dir_excludes
             and d not in gi_dir_excludes
             and not (d.startswith(".") and d not in (".", ".."))
@@ -688,11 +1047,11 @@ def _walk_text_files(base_path, extra_exclude_patterns=None):
                     # Unknown extensionless file — byte-check as fallback
                     full = os.path.join(root, name)
                     try:
-                        with open(full, 'rb') as f:
+                        with open(full, "rb") as f:
                             chunk = f.read(8192)
-                        if not chunk or b'\0' in chunk:
+                        if not chunk or b"\0" in chunk:
                             continue
-                        chunk.decode('utf-8')
+                        chunk.decode("utf-8")
                     except Exception:
                         continue
                     # Passed byte-check, yield below
@@ -717,7 +1076,9 @@ def _walk_text_files(base_path, extra_exclude_patterns=None):
 
             yield Path(full)
 
+
 # ── Core indexing API ────────────────────────────────────────────────────────
+
 
 def ensure_indexed(file_path, force_reindex=False):
     """Ensure file is indexed - main API with fast path"""
@@ -734,6 +1095,7 @@ def ensure_indexed(file_path, force_reindex=False):
             return cached_uid
 
     return _do_index(path)
+
 
 def _do_index(path, con=None):
     """Actually perform the indexing work.
@@ -753,8 +1115,7 @@ def _do_index(path, con=None):
         file_uid = _path_uid(path)
 
         row = cur.execute(
-            "SELECT content_sig, version FROM files WHERE file_uid = ?",
-            (file_uid,)
+            "SELECT content_sig, version FROM files WHERE file_uid = ?", (file_uid,)
         ).fetchone()
 
         if row and row[0] == content_sig and row[1] == lss_config.VERSION_KEY:
@@ -775,8 +1136,7 @@ def _do_index(path, con=None):
 
         # Clean up old entries for this path (handles content changes)
         old_entries = cur.execute(
-            "SELECT file_uid FROM files WHERE path = ? AND file_uid != ?",
-            (str(path), file_uid)
+            "SELECT file_uid FROM files WHERE path = ? AND file_uid != ?", (str(path), file_uid)
         ).fetchall()
         for (old_uid,) in old_entries:
             old_hashes = cur.execute(
@@ -784,14 +1144,14 @@ def _do_index(path, con=None):
             ).fetchall()
             cur.execute("DELETE FROM fts WHERE file_uid = ?", (old_uid,))
             if old_hashes:
-                placeholders = ','.join(['?' for _ in old_hashes])
-                cur.execute(f"DELETE FROM embeddings WHERE text_hash IN ({placeholders})",
-                           [h[0] for h in old_hashes])
+                placeholders = ",".join(["?" for _ in old_hashes])
+                cur.execute(
+                    f"DELETE FROM embeddings WHERE text_hash IN ({placeholders})",
+                    [h[0] for h in old_hashes],
+                )
             cur.execute("DELETE FROM files WHERE file_uid = ?", (old_uid,))
 
-        raw_text = _extract_text(path)
-        chunk_input = _normalize_for_chunking(raw_text)
-        spans = _smart_chunk(chunk_input, path.suffix)
+        spans = _build_spans(path)
 
         existing_hashes = set()
         if row:
@@ -802,9 +1162,16 @@ def _do_index(path, con=None):
 
         new_spans = []
         new_hashes = set()
-        for i, (chunk_type, span_text) in enumerate(spans):
-            span_text = _normalize_text(span_text)
-            span_id = f"{file_uid}::{i}" if len(spans) > 1 else file_uid
+        for i, span in enumerate(spans):
+            span_text = span["text"]
+            if not span_text:
+                continue
+            suffix = span.get("id_suffix")
+            span_id = (
+                f"{file_uid}::{suffix}"
+                if suffix
+                else (f"{file_uid}::{i}" if len(spans) > 1 else file_uid)
+            )
             text_hash_val = _text_hash(span_text)
             new_spans.append((span_id, span_text, file_uid, str(path), text_hash_val))
             new_hashes.add(text_hash_val)
@@ -813,7 +1180,7 @@ def _do_index(path, con=None):
         fresh_hashes = new_hashes - existing_hashes
 
         if stale_hashes:
-            placeholders = ','.join(['?' for _ in stale_hashes])
+            placeholders = ",".join(["?" for _ in stale_hashes])
             cur.execute(
                 f"DELETE FROM fts WHERE file_uid = ? AND text_hash IN ({placeholders})",
                 [file_uid] + list(stale_hashes),
@@ -834,7 +1201,16 @@ def _do_index(path, con=None):
             """INSERT OR REPLACE INTO files
                       (file_uid, path, size, mtime, content_sig, version, indexed_at, status)
                       VALUES (?,?,?,?,?,?,?,?)""",
-            (file_uid, str(path), size, mtime, content_sig, lss_config.VERSION_KEY, time.time(), 'active'),
+            (
+                file_uid,
+                str(path),
+                size,
+                mtime,
+                content_sig,
+                lss_config.VERSION_KEY,
+                time.time(),
+                "active",
+            ),
         )
 
         if own_con:
@@ -888,7 +1264,7 @@ def _commit_interval(total_files: int) -> int:
     return 50
 
 
-_BINARY_EXTRACTOR_EXTS = {'.pdf', '.docx', '.xlsx', '.pptx'}
+_BINARY_EXTRACTOR_EXTS = {".pdf", ".docx", ".xlsx", ".pptx"}
 
 
 def _extract_text_from_bytes(path: Path, data: bytes) -> str:
@@ -900,6 +1276,8 @@ def _extract_text_from_bytes(path: Path, data: bytes) -> str:
     ext = path.suffix.lower()
     if ext in _BINARY_EXTRACTOR_EXTS:
         return _extract_text(path)
+    if ext in lss_extract.SQLITE_EXTENSIONS:
+        return ""
 
     # Decode once for all text formats.
     def _decode(b: bytes) -> str:
@@ -940,7 +1318,11 @@ def _extract_text_from_bytes(path: Path, data: bytes) -> str:
                     if "text" in obj and isinstance(obj.get("text"), str):
                         out.append(obj["text"])
                     else:
-                        out.append(" ".join(str(v) for v in obj.values() if isinstance(v, (str, int, float))))
+                        out.append(
+                            " ".join(
+                                str(v) for v in obj.values() if isinstance(v, (str, int, float))
+                            )
+                        )
                 elif isinstance(obj, (str, int, float)):
                     out.append(str(obj))
             return "\n".join(out)
@@ -948,19 +1330,21 @@ def _extract_text_from_bytes(path: Path, data: bytes) -> str:
         if ext in (".csv", ".tsv"):
             import csv as _csv
             import io as _io
+
             delim = "\t" if ext == ".tsv" else ","
             reader = _csv.reader(_io.StringIO(text), delimiter=delim)
             rows = list(reader)
             if not rows:
                 return ""
             result = " ".join(rows[0])
-            for row in rows[1: min(100, len(rows))]:
+            for row in rows[1 : min(100, len(rows))]:
                 result += " " + " ".join(row)
             return result
 
         if ext in (".html", ".htm"):
             try:
                 from bs4 import BeautifulSoup
+
                 soup = BeautifulSoup(text, "html.parser")
                 for tag in soup(["script", "style", "noscript"]):
                     tag.decompose()
@@ -974,6 +1358,7 @@ def _extract_text_from_bytes(path: Path, data: bytes) -> str:
             try:
                 import email as email_mod
                 from email.policy import default as default_policy
+
                 msg = email_mod.message_from_bytes(data, policy=default_policy)
                 parts = []
                 subject = msg.get("Subject", "")
@@ -1037,7 +1422,7 @@ def _apply_prepared_index(prep: dict, con: sqlite3.Connection):
         ).fetchall()
         cur.execute("DELETE FROM fts WHERE file_uid = ?", (old_uid,))
         if old_hashes:
-            placeholders = ','.join(['?' for _ in old_hashes])
+            placeholders = ",".join(["?" for _ in old_hashes])
             cur.execute(
                 f"DELETE FROM embeddings WHERE text_hash IN ({placeholders})",
                 [h[0] for h in old_hashes],
@@ -1053,10 +1438,16 @@ def _apply_prepared_index(prep: dict, con: sqlite3.Connection):
 
     new_spans = []
     new_hashes = set()
-    for i, (_chunk_type, span_text) in enumerate(spans):
+    for i, span in enumerate(spans):
+        span_text = span.get("text", "")
         if not span_text:
             continue
-        span_id = f"{file_uid}::{i}" if len(spans) > 1 else file_uid
+        suffix = span.get("id_suffix")
+        span_id = (
+            f"{file_uid}::{suffix}"
+            if suffix
+            else (f"{file_uid}::{i}" if len(spans) > 1 else file_uid)
+        )
         text_hash_val = _text_hash(span_text)
         new_spans.append((span_id, span_text, file_uid, str(path), text_hash_val))
         new_hashes.add(text_hash_val)
@@ -1065,7 +1456,7 @@ def _apply_prepared_index(prep: dict, con: sqlite3.Connection):
     fresh_hashes = new_hashes - existing_hashes
 
     if stale_hashes:
-        placeholders = ','.join(['?' for _ in stale_hashes])
+        placeholders = ",".join(["?" for _ in stale_hashes])
         cur.execute(
             f"DELETE FROM fts WHERE file_uid = ? AND text_hash IN ({placeholders})",
             [file_uid] + list(stale_hashes),
@@ -1086,13 +1477,24 @@ def _apply_prepared_index(prep: dict, con: sqlite3.Connection):
         """INSERT OR REPLACE INTO files
                       (file_uid, path, size, mtime, content_sig, version, indexed_at, status)
                       VALUES (?,?,?,?,?,?,?,?)""",
-        (file_uid, str(path), size, mtime, content_sig, lss_config.VERSION_KEY, time.time(), 'active'),
+        (
+            file_uid,
+            str(path),
+            size,
+            mtime,
+            content_sig,
+            lss_config.VERSION_KEY,
+            time.time(),
+            "active",
+        ),
     )
 
     _cache_put(_get_file_cache_key(path), file_uid)
     return file_uid
 
+
 # ── should_exclude (used by lss_sync.py) ─────────────────────────────────────
+
 
 def _should_exclude_path(file_path, base_path):
     """Check if path should be excluded based on EXCLUDED_DIRS and user config."""
@@ -1118,7 +1520,7 @@ def _should_exclude_path(file_path, base_path):
             rel = str(file_path)
         if fnmatch.fnmatch(name, pattern) or fnmatch.fnmatch(rel, pattern):
             return True
-        if '/' not in pattern and '*' not in pattern and '?' not in pattern:
+        if "/" not in pattern and "*" not in pattern and "?" not in pattern:
             try:
                 parts = Path(file_path).relative_to(base_path).parts
             except ValueError:
@@ -1128,7 +1530,9 @@ def _should_exclude_path(file_path, base_path):
 
     return False
 
+
 # ── Discovery + batch indexing ───────────────────────────────────────────────
+
 
 def discover_files(paths_or_dir):
     """Discover indexable text files without indexing them.
@@ -1169,7 +1573,12 @@ def discover_files(paths_or_dir):
             resolved = p.resolve()
             try:
                 stat = resolved.stat()
-                cache_key = (str(resolved), stat.st_size, int(stat.st_mtime), lss_config.VERSION_KEY)
+                cache_key = (
+                    str(resolved),
+                    stat.st_size,
+                    int(stat.st_mtime),
+                    lss_config.VERSION_KEY,
+                )
             except OSError:
                 new_paths.append(p)
                 continue
@@ -1191,7 +1600,7 @@ def discover_files(paths_or_dir):
             # Fallback for non-directory inputs
             row = con.execute(
                 "SELECT file_uid FROM files WHERE path = ? AND size = ? AND mtime = ? AND version = ?",
-                (str(resolved), stat.st_size, stat.st_mtime, lss_config.VERSION_KEY)
+                (str(resolved), stat.st_size, stat.st_mtime, lss_config.VERSION_KEY),
             ).fetchone()
             if row:
                 _cache_put(cache_key, row[0])
@@ -1241,10 +1650,7 @@ def ingest_many(paths_or_dir, progress_cb=None):
             raise ValueError("skip")
         data = resolved_path.read_bytes()
         content_sig = hashlib.md5(data).hexdigest()
-        raw_text = _extract_text_from_bytes(resolved_path, data)
-        chunk_input = _normalize_for_chunking(raw_text)
-        spans = _smart_chunk(chunk_input, resolved_path.suffix)
-        spans = [(ct, _normalize_text(st)) for ct, st in spans]
+        spans = _build_spans(resolved_path, raw_text=_extract_text_from_bytes(resolved_path, data))
         return {
             "path": resolved_path,
             "size": size,
@@ -1363,7 +1769,9 @@ def ingest_many(paths_or_dir, progress_cb=None):
 
     return file_uids
 
+
 # ── Maintenance / query API ──────────────────────────────────────────────────
+
 
 def sweep(retention_days=30):
     """Clean up missing files and orphaned data; prune embeddings by age."""
@@ -1375,7 +1783,10 @@ def sweep(retention_days=30):
 
         if missing_uids:
             placeholders = ",".join(["?"] * len(missing_uids))
-            cur.execute(f"UPDATE files SET status = 'missing' WHERE file_uid IN ({placeholders})", missing_uids)
+            cur.execute(
+                f"UPDATE files SET status = 'missing' WHERE file_uid IN ({placeholders})",
+                missing_uids,
+            )
             cur.execute(f"DELETE FROM fts WHERE file_uid IN ({placeholders})", missing_uids)
 
         cutoff_time = time.time() - (retention_days * 24 * 3600)
@@ -1392,13 +1803,16 @@ def sweep(retention_days=30):
     finally:
         con.close()
 
+
 def get_db_path():
     """Get the LSS database path"""
     return str(LSS_DB)
 
+
 def prep_file(file_path):
     """Lightweight prep: ensure file is indexed (for batch scenarios)"""
     return ensure_indexed(file_path, force_reindex=False)
+
 
 def get_file_uid(file_path):
     """Fast lookup of file_uid without indexing (read-only)"""
@@ -1417,7 +1831,7 @@ def get_file_uid(file_path):
         stat = path.stat()
         row = con.execute(
             "SELECT file_uid FROM files WHERE path = ? AND size = ? AND mtime = ? AND version = ?",
-            (str(path), stat.st_size, stat.st_mtime, lss_config.VERSION_KEY)
+            (str(path), stat.st_size, stat.st_mtime, lss_config.VERSION_KEY),
         ).fetchone()
         if row:
             return row[0]
@@ -1427,6 +1841,7 @@ def get_file_uid(file_path):
         con.close()
 
     return None
+
 
 def remove_files(paths):
     """Remove one or more files from the index."""
@@ -1441,10 +1856,17 @@ def remove_files(paths):
         for p in paths:
             rows = cur.execute("SELECT file_uid FROM files WHERE path = ?", (p,)).fetchall()
             for (file_uid,) in rows:
-                hashes = [r[0] for r in cur.execute("SELECT text_hash FROM fts WHERE file_uid = ?", (file_uid,)).fetchall()]
+                hashes = [
+                    r[0]
+                    for r in cur.execute(
+                        "SELECT text_hash FROM fts WHERE file_uid = ?", (file_uid,)
+                    ).fetchall()
+                ]
                 if hashes:
                     placeholders = ",".join("?" * len(hashes))
-                    cur.execute(f"DELETE FROM embeddings WHERE text_hash IN ({placeholders})", hashes)
+                    cur.execute(
+                        f"DELETE FROM embeddings WHERE text_hash IN ({placeholders})", hashes
+                    )
                 cur.execute("DELETE FROM fts WHERE file_uid = ?", (file_uid,))
                 cur.execute("DELETE FROM files WHERE file_uid = ?", (file_uid,))
                 removed += 1
@@ -1453,6 +1875,7 @@ def remove_files(paths):
         con.close()
         _file_cache.clear()
     return removed
+
 
 def clear_embeddings(days=None):
     """Delete embeddings entirely or older than N days."""
@@ -1466,6 +1889,7 @@ def clear_embeddings(days=None):
         con.commit()
     finally:
         con.close()
+
 
 def clear_all():
     """Drop the entire LSS database (and WAL/SHM), then recreate empty schema."""

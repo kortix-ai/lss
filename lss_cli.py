@@ -32,9 +32,11 @@ from typing import List, Optional
 
 import re
 
+
 def _version_from_metadata() -> Optional[str]:
     try:
         from importlib.metadata import PackageNotFoundError, version
+
         try:
             return version("local-semantic-search")
         except PackageNotFoundError:
@@ -75,15 +77,18 @@ from lss_store import (
 
 # ── Color & formatting ──────────────────────────────────────────────────────
 
+
 class _C:
     """ANSI colors with auto-detection. Colors ON for TTY, OFF when piped."""
+
     _enabled = None
 
     @classmethod
     def enabled(cls):
         if cls._enabled is None:
             cls._enabled = (
-                hasattr(sys.stdout, "isatty") and sys.stdout.isatty()
+                hasattr(sys.stdout, "isatty")
+                and sys.stdout.isatty()
                 and os.environ.get("NO_COLOR") is None
                 and os.environ.get("TERM") != "dumb"
             )
@@ -100,31 +105,56 @@ class _C:
         return str(text)
 
     @classmethod
-    def bold(cls, t):    return cls._wrap("1", t)
+    def bold(cls, t):
+        return cls._wrap("1", t)
+
     @classmethod
-    def dim(cls, t):     return cls._wrap("2", t)
+    def dim(cls, t):
+        return cls._wrap("2", t)
+
     @classmethod
-    def green(cls, t):   return cls._wrap("32", t)
+    def green(cls, t):
+        return cls._wrap("32", t)
+
     @classmethod
-    def yellow(cls, t):  return cls._wrap("33", t)
+    def yellow(cls, t):
+        return cls._wrap("33", t)
+
     @classmethod
-    def blue(cls, t):    return cls._wrap("34", t)
+    def blue(cls, t):
+        return cls._wrap("34", t)
+
     @classmethod
-    def magenta(cls, t): return cls._wrap("35", t)
+    def magenta(cls, t):
+        return cls._wrap("35", t)
+
     @classmethod
-    def cyan(cls, t):    return cls._wrap("36", t)
+    def cyan(cls, t):
+        return cls._wrap("36", t)
+
     @classmethod
-    def red(cls, t):     return cls._wrap("31", t)
+    def red(cls, t):
+        return cls._wrap("31", t)
+
     @classmethod
-    def bold_green(cls, t):  return cls._wrap("1;32", t)
+    def bold_green(cls, t):
+        return cls._wrap("1;32", t)
+
     @classmethod
-    def bold_magenta(cls, t): return cls._wrap("1;35", t)
+    def bold_magenta(cls, t):
+        return cls._wrap("1;35", t)
+
     @classmethod
-    def bold_cyan(cls, t): return cls._wrap("1;36", t)
+    def bold_cyan(cls, t):
+        return cls._wrap("1;36", t)
+
     @classmethod
-    def bold_yellow(cls, t): return cls._wrap("1;33", t)
+    def bold_yellow(cls, t):
+        return cls._wrap("1;33", t)
+
     @classmethod
-    def bold_red(cls, t): return cls._wrap("1;31", t)
+    def bold_red(cls, t):
+        return cls._wrap("1;31", t)
 
 
 def _human_size(nbytes):
@@ -164,6 +194,7 @@ def _time_ago(ts):
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
+
 def _read_queries(args) -> List[str]:
     qs = []
     if getattr(args, "queries", None):
@@ -186,7 +217,7 @@ def _read_queries(args) -> List[str]:
     return list(dict.fromkeys(qs))  # de-dupe, preserve order
 
 
-def _check_embedding_provider():
+def _check_embedding_provider(allow_bm25_fallback=False):
     """Check that the active embedding provider is usable.
 
     Returns True if everything is OK, False otherwise (with helpful message).
@@ -196,10 +227,14 @@ def _check_embedding_provider():
     if provider == "local":
         try:
             import fastembed  # noqa: F401
+
             return True
         except ImportError:
             print(_C.bold_red("error:") + " fastembed is not installed\n", file=sys.stderr)
-            print("LSS is configured to use local embeddings, but fastembed is missing.", file=sys.stderr)
+            print(
+                "LSS is configured to use local embeddings, but fastembed is missing.",
+                file=sys.stderr,
+            )
             print("Install it:", file=sys.stderr)
             _install_cmd = "pip install 'local-semantic-search[local]'"
             print(f"  {_C.bold(_install_cmd)}", file=sys.stderr)
@@ -210,10 +245,18 @@ def _check_embedding_provider():
     # provider == "openai"
     key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not key:
+        if allow_bm25_fallback:
+            print(
+                _C.bold_yellow("warning:")
+                + " embedding provider unavailable; using BM25-only search",
+                file=sys.stderr,
+            )
+            return True
         # Check if fastembed is available as a hint
         has_fastembed = False
         try:
             import fastembed  # noqa: F401
+
             has_fastembed = True
         except ImportError:
             pass
@@ -227,7 +270,10 @@ def _check_embedding_provider():
             print("LSS uses OpenAI embeddings for semantic search.", file=sys.stderr)
             print("Set your API key:", file=sys.stderr)
         print(f"  {_C.bold('export OPENAI_API_KEY=sk-...')}", file=sys.stderr)
-        print(f"\nOr add it to {_C.dim('~/.lss/.env')} or {_C.dim('~/.config/lss/.env')}", file=sys.stderr)
+        print(
+            f"\nOr add it to {_C.dim('~/.lss/.env')} or {_C.dim('~/.config/lss/.env')}",
+            file=sys.stderr,
+        )
         print(f"Get a key at: {_C.cyan('https://platform.openai.com/api-keys')}", file=sys.stderr)
         if not has_fastembed:
             print(f"\nFor 100% offline operation, install local embeddings:", file=sys.stderr)
@@ -248,8 +294,11 @@ def _confirm_index(new_count, total_count, already_count, path_label):
         _C.dim("found")
         + f" {_C.bold(str(total_count))} text file{'s' if total_count != 1 else ''}"
         + f" in {_C.bold(path_label)}"
-        + (f"  {_C.dim('(' + str(already_count) + ' already indexed, ' + str(new_count) + ' new)')}"
-           if already_count else ""),
+        + (
+            f"  {_C.dim('(' + str(already_count) + ' already indexed, ' + str(new_count) + ' new)')}"
+            if already_count
+            else ""
+        ),
         file=sys.stderr,
     )
     try:
@@ -271,7 +320,7 @@ def _progress_line(current, total, path, base_path=None):
     prefix = f"  indexing [{current}/{total}] "
     max_name = cols - len(prefix) - 1
     if len(rel) > max_name and max_name > 3:
-        rel = "..." + rel[-(max_name - 3):]
+        rel = "..." + rel[-(max_name - 3) :]
     line = f"{prefix}{rel}"
     sys.stderr.write(f"\r{line:<{cols}}")
     sys.stderr.flush()
@@ -316,12 +365,13 @@ def _resolve_search_args(args):
 
 # ── Search command ───────────────────────────────────────────────────────────
 
+
 def cmd_search(args) -> int:
     from lss_store import ingest_many, get_file_uid, _is_text_file
     from semantic_search import semantic_search
 
     # Check for API key early
-    if not _check_embedding_provider():
+    if not _check_embedding_provider(allow_bm25_fallback=True):
         return 1
 
     # Resolve path and queries
@@ -348,10 +398,22 @@ def cmd_search(args) -> int:
     if not queries:
         print(_C.bold_red("error:") + " no query provided\n", file=sys.stderr)
         print("Usage:", file=sys.stderr)
-        print(f'  {_C.bold("lss")} {_C.green(chr(34) + "your search query" + chr(34))}', file=sys.stderr)
-        print(f'  {_C.bold("lss")} {_C.green(chr(34) + "query" + chr(34))} {_C.cyan("-p ~/Documents")}', file=sys.stderr)
-        print(f'  {_C.bold("lss")} {_C.green(chr(34) + "query" + chr(34))} {_C.cyan("~/Documents")}', file=sys.stderr)
-        print(f'  {_C.bold("lss")} {_C.green(chr(34) + "q1" + chr(34) + " " + chr(34) + "q2" + chr(34))} {_C.dim("# multiple queries")}', file=sys.stderr)
+        print(
+            f"  {_C.bold('lss')} {_C.green(chr(34) + 'your search query' + chr(34))}",
+            file=sys.stderr,
+        )
+        print(
+            f"  {_C.bold('lss')} {_C.green(chr(34) + 'query' + chr(34))} {_C.cyan('-p ~/Documents')}",
+            file=sys.stderr,
+        )
+        print(
+            f"  {_C.bold('lss')} {_C.green(chr(34) + 'query' + chr(34))} {_C.cyan('~/Documents')}",
+            file=sys.stderr,
+        )
+        print(
+            f"  {_C.bold('lss')} {_C.green(chr(34) + 'q1' + chr(34) + ' ' + chr(34) + 'q2' + chr(34))} {_C.dim('# multiple queries')}",
+            file=sys.stderr,
+        )
         return 2
 
     if not path.exists():
@@ -359,7 +421,10 @@ def cmd_search(args) -> int:
             _C.bold_red("error:") + f" path not found: {path}\n",
             file=sys.stderr,
         )
-        print(f"Make sure the path exists, or omit it to search the current directory.", file=sys.stderr)
+        print(
+            f"Make sure the path exists, or omit it to search the current directory.",
+            file=sys.stderr,
+        )
         return 2
 
     try:
@@ -406,19 +471,26 @@ def cmd_search(args) -> int:
                             # User confirmed — index only the NEW files (not the whole dir)
                             def _prog(cur, tot, p):
                                 _progress_line(cur, tot, p, path)
+
                             ingest_many(new_files, progress_cb=_prog)
                             print(
-                                _C.green(f"  indexed {new_count} file{'s' if new_count != 1 else ''}"),
+                                _C.green(
+                                    f"  indexed {new_count} file{'s' if new_count != 1 else ''}"
+                                ),
                                 file=sys.stderr,
                             )
                     else:
                         # Non-interactive / --json / --yes: index only new files
                         if not use_json and _is_interactive():
+
                             def _prog(cur, tot, p):
                                 _progress_line(cur, tot, p, path)
+
                             ingest_many(new_files, progress_cb=_prog)
                             print(
-                                _C.green(f"  indexed {new_count} file{'s' if new_count != 1 else ''}"),
+                                _C.green(
+                                    f"  indexed {new_count} file{'s' if new_count != 1 else ''}"
+                                ),
                                 file=sys.stderr,
                             )
                         else:
@@ -439,6 +511,7 @@ def cmd_search(args) -> int:
         # Validate regex patterns early
         if exclude_patterns:
             import re as _re
+
             for pat in exclude_patterns:
                 try:
                     _re.compile(pat)
@@ -449,8 +522,11 @@ def cmd_search(args) -> int:
 
         t0 = time.time()
         batches = semantic_search(
-            str(path), queries, indexed_only=no_index,
-            ext_include=ext_include, ext_exclude=ext_exclude,
+            str(path),
+            queries,
+            indexed_only=no_index,
+            ext_include=ext_include,
+            ext_exclude=ext_exclude,
             exclude_patterns=exclude_patterns,
         )
         dt = time.time() - t0
@@ -460,14 +536,19 @@ def cmd_search(args) -> int:
             payload = []
             for q, hits in zip(queries, batches):
                 clean_hits = []
-                for h in (hits[: args.limit] if hits else []):
-                    clean_hits.append({
-                        "file_path": h.get("file_path"),
-                        "score": round(h.get("score", 0.0), 4),
-                        "snippet": h.get("snippet"),
-                        "rank_stage": h.get("rank_stage"),
-                        "indexed_at": h.get("indexed_at"),
-                    })
+                for h in hits[: args.limit] if hits else []:
+                    clean_hits.append(
+                        {
+                            "file_path": h.get("file_path"),
+                            "score": round(h.get("score", 0.0), 4),
+                            "snippet": h.get("snippet"),
+                            "rank_stage": h.get("rank_stage"),
+                            "indexed_at": h.get("indexed_at"),
+                            "source_type": h.get("source_type"),
+                            "table": h.get("table"),
+                            "row_id": h.get("row_id"),
+                        }
+                    )
                 query_result = {"query": q, "hits": clean_hits}
                 if unindexed_files:
                     query_result["unindexed_files"] = unindexed_files
@@ -489,8 +570,10 @@ def cmd_search(args) -> int:
         print(" ".join(header_parts))
 
         if unindexed_files and len(unindexed_files) > 0:
-            print(_C.yellow(f"  {len(unindexed_files)} files not yet indexed") +
-                  _C.dim(f" (run without --no-index to auto-index)"))
+            print(
+                _C.yellow(f"  {len(unindexed_files)} files not yet indexed")
+                + _C.dim(f" (run without --no-index to auto-index)")
+            )
 
         total_hits = 0
 
@@ -507,7 +590,7 @@ def cmd_search(args) -> int:
                     print(_C.dim("  try a broader query or different directory"))
                 continue
 
-            limited_hits = hits[:args.limit]
+            limited_hits = hits[: args.limit]
             total_hits += len(limited_hits)
 
             # Group hits by file
@@ -527,9 +610,15 @@ def cmd_search(args) -> int:
                 for h in group:
                     score = h.get("score", 0.0)
                     snippet = (h.get("snippet", "") or "").replace("\n", " ").strip()
+                    source_type = h.get("source_type")
+                    table = h.get("table")
+                    row_id = h.get("row_id")
 
                     # Score bar: visual relevance indicator
                     score_str = _C.dim(f"  {score:.3f}")
+
+                    if source_type == "sqlite" and table and row_id:
+                        print(_C.dim(f"  [{table} {row_id}]"))
 
                     # Snippet with query term highlighting
                     if snippet:
@@ -561,6 +650,7 @@ def cmd_search(args) -> int:
 
 
 # ── Management commands ──────────────────────────────────────────────────────
+
 
 def cmd_sweep(args) -> int:
     """Maintenance: clean up indexed data."""
@@ -625,7 +715,9 @@ def cmd_ls(_args) -> int:
         db = get_db_path()
         if not Path(db).exists():
             print(_C.dim("No files indexed yet."))
-            print(f"Index a directory:  {_C.bold('lss')} {_C.green(chr(34) + 'query' + chr(34))} {_C.cyan('~/Documents')}")
+            print(
+                f"Index a directory:  {_C.bold('lss')} {_C.green(chr(34) + 'query' + chr(34))} {_C.cyan('~/Documents')}"
+            )
             return 0
 
         con = sqlite3.connect(db, check_same_thread=False, timeout=30)
@@ -687,16 +779,22 @@ def cmd_index(args) -> int:
             if new_count > 0:
                 # Index only the new files (not the whole dir again)
                 if _is_interactive() and not args.quiet:
+
                     def _prog(cur, tot, p):
                         _progress_line(cur, tot, p, path)
+
                     uids = ingest_many(new_files, progress_cb=_prog)
                 else:
                     uids = ingest_many(new_files)
                 if not args.quiet:
-                    print(f"Indexed {len(uids)} file{'s' if len(uids) != 1 else ''} from {scope_label}")
+                    print(
+                        f"Indexed {len(uids)} file{'s' if len(uids) != 1 else ''} from {scope_label}"
+                    )
             else:
                 if not args.quiet:
-                    print(f"All {total} file{'s' if total != 1 else ''} in {scope_label} already indexed")
+                    print(
+                        f"All {total} file{'s' if total != 1 else ''} in {scope_label} already indexed"
+                    )
             return 0
 
         if not path.is_file():
@@ -710,7 +808,9 @@ def cmd_index(args) -> int:
     except ValueError as e:
         print(_C.bold_red("error:") + f" {e}", file=sys.stderr)
         if "Not a text file" in str(e):
-            print(f"\nLSS only indexes text-based files (code, docs, configs, etc.)", file=sys.stderr)
+            print(
+                f"\nLSS only indexes text-based files (code, docs, configs, etc.)", file=sys.stderr
+            )
         return 2
     except Exception as e:
         print(_C.bold_red("error:") + f" {e}", file=sys.stderr)
@@ -725,9 +825,7 @@ def cmd_eval(args) -> int:
 
         if not golden_set.exists():
             print(
-                _C.bold_red("error:")
-                + " evaluation files not found at "
-                + str(eval_dir),
+                _C.bold_red("error:") + " evaluation files not found at " + str(eval_dir),
                 file=sys.stderr,
             )
             print(
@@ -741,8 +839,7 @@ def cmd_eval(args) -> int:
             import ranx  # noqa: F401
         except ImportError:
             print(
-                _C.bold_red("error:")
-                + " ranx not installed (required for eval)",
+                _C.bold_red("error:") + " ranx not installed (required for eval)",
                 file=sys.stderr,
             )
             print("Install with: pip install 'lss[dev]'", file=sys.stderr)
@@ -753,6 +850,7 @@ def cmd_eval(args) -> int:
 
         # Ensure the evaluation package is importable
         import sys as _sys
+
         tests_dir = str(Path(__file__).parent / "tests")
         if tests_dir not in _sys.path:
             _sys.path.insert(0, tests_dir)
@@ -763,6 +861,7 @@ def cmd_eval(args) -> int:
 
         # Create temp corpus
         import tempfile
+
         with tempfile.TemporaryDirectory(prefix="lss_eval_") as tmpdir:
             tmpdir = Path(tmpdir).resolve()  # resolve symlinks (macOS /var -> /private/var)
             corpus_path = tmpdir / "project"
@@ -813,8 +912,9 @@ def cmd_eval(args) -> int:
                 else:
                     print(report.summary_table())
                     print(
-                        _C.dim(f"  corpus: {report.corpus_files} files, "
-                               f"{report.total_queries} queries")
+                        _C.dim(
+                            f"  corpus: {report.corpus_files} files, {report.total_queries} queries"
+                        )
                     )
 
                 return 0
@@ -835,6 +935,7 @@ def cmd_eval(args) -> int:
         print(_C.bold_red("error:") + f" {e}", file=sys.stderr)
         if getattr(args, "debug", False):
             import traceback
+
             traceback.print_exc()
         return 2
 
@@ -852,6 +953,7 @@ _PYPI_PACKAGE = "local-semantic-search"
 def _get_latest_pypi_version() -> Optional[str]:
     """Fetch latest version from PyPI. Returns None on failure."""
     import urllib.request
+
     try:
         url = f"https://pypi.org/pypi/{_PYPI_PACKAGE}/json"
         req = urllib.request.Request(url, headers={"Accept": "application/json"})
@@ -872,7 +974,9 @@ def _detect_installer() -> Optional[str]:
         try:
             out = subprocess.run(
                 ["pipx", "list", "--short"],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             if _PYPI_PACKAGE in out.stdout:
                 return "pipx"
@@ -884,7 +988,9 @@ def _detect_installer() -> Optional[str]:
         try:
             out = subprocess.run(
                 ["uv", "tool", "list"],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             if _PYPI_PACKAGE in out.stdout or "lss" in out.stdout:
                 return "uv"
@@ -920,7 +1026,10 @@ def cmd_update(args) -> int:
 
     installer = _detect_installer()
     if installer is None:
-        print(_C.bold_red("error:") + " could not detect package manager (pipx/uv/pip)", file=sys.stderr)
+        print(
+            _C.bold_red("error:") + " could not detect package manager (pipx/uv/pip)",
+            file=sys.stderr,
+        )
         print(f"  Run manually: pip install --upgrade {_PYPI_PACKAGE}", file=sys.stderr)
         return 1
 
@@ -939,7 +1048,9 @@ def cmd_update(args) -> int:
     result = subprocess.run(cmd)
     if result.returncode != 0:
         print()
-        print(_C.bold_red("error:") + f" upgrade failed (exit {result.returncode})", file=sys.stderr)
+        print(
+            _C.bold_red("error:") + f" upgrade failed (exit {result.returncode})", file=sys.stderr
+        )
         return 1
 
     print()
@@ -948,6 +1059,7 @@ def cmd_update(args) -> int:
 
 
 # ── Status ───────────────────────────────────────────────────────────────────
+
 
 def cmd_status(args) -> int:
     """Show LSS status: config, watched paths, exclusions, DB stats."""
@@ -963,9 +1075,7 @@ def cmd_status(args) -> int:
 
     if db_exists:
         total = sum(
-            f.stat().st_size
-            for f in db_path.parent.glob(db_path.name + "*")
-            if f.is_file()
+            f.stat().st_size for f in db_path.parent.glob(db_path.name + "*") if f.is_file()
         )
         print(f"  {_C.dim('database')}     {db_path}  {_C.dim('(' + _human_size(total) + ')')}")
     else:
@@ -1021,7 +1131,9 @@ def cmd_status(args) -> int:
         if has_key:
             print(f"  {_C.dim('api key')}      {_C.green('set')}")
         else:
-            print(f"  {_C.dim('api key')}      {_C.yellow('not set')}  {_C.dim('(required for openai provider)')}")
+            print(
+                f"  {_C.dim('api key')}      {_C.yellow('not set')}  {_C.dim('(required for openai provider)')}"
+            )
 
     # DB stats
     if db_exists:
@@ -1034,9 +1146,7 @@ def cmd_status(args) -> int:
             total_chunks = con.execute("SELECT COUNT(*) FROM fts").fetchone()[0]
             total_embeds = con.execute("SELECT COUNT(*) FROM embeddings").fetchone()[0]
 
-            row = con.execute(
-                "SELECT MAX(indexed_at) FROM files WHERE status='active'"
-            ).fetchone()
+            row = con.execute("SELECT MAX(indexed_at) FROM files WHERE status='active'").fetchone()
             last_indexed = row[0] if row and row[0] else None
             con.close()
 
@@ -1046,7 +1156,9 @@ def cmd_status(args) -> int:
             print(f"  {_C.dim('embeddings')}     {total_embeds}")
             if last_indexed:
                 ts = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(last_indexed))
-                print(f"  {_C.dim('last indexed')}   {ts} {_C.dim('(' + _time_ago(last_indexed) + ')')}")
+                print(
+                    f"  {_C.dim('last indexed')}   {ts} {_C.dim('(' + _time_ago(last_indexed) + ')')}"
+                )
         except Exception:
             pass
 
@@ -1055,6 +1167,7 @@ def cmd_status(args) -> int:
 
 
 # ── Watch / Exclude ──────────────────────────────────────────────────────────
+
 
 def cmd_watch(args) -> int:
     cfg = lss_config.load_config()
@@ -1275,8 +1388,19 @@ def cmd_include(args) -> int:
 # ── Parser ───────────────────────────────────────────────────────────────────
 
 _KNOWN_SUBCOMMANDS = {
-    "search", "status", "config", "watch", "include", "exclude", "sweep",
-    "db-path", "ls", "index", "version", "eval", "update",
+    "search",
+    "status",
+    "config",
+    "watch",
+    "include",
+    "exclude",
+    "sweep",
+    "db-path",
+    "ls",
+    "index",
+    "version",
+    "eval",
+    "update",
 }
 
 
@@ -1292,26 +1416,48 @@ def build_parser() -> argparse.ArgumentParser:
     # ── search (the default, also available as explicit subcommand) ──
     p_s = sub.add_parser("search", help="search files (this is the default)")
     p_s.add_argument("queries", nargs="*", help="search queries")
-    p_s.add_argument("-p", "--path", default=None,
-                     help="path to search (default: current directory)")
-    p_s.add_argument("-Q", "--qfile",
-                     help="file with one query per line, or '-' for stdin")
-    p_s.add_argument("-k", "--limit", type=int, default=10,
-                     help="max results per query (default: 10)")
+    p_s.add_argument(
+        "-p", "--path", default=None, help="path to search (default: current directory)"
+    )
+    p_s.add_argument("-Q", "--qfile", help="file with one query per line, or '-' for stdin")
+    p_s.add_argument(
+        "-k", "--limit", type=int, default=10, help="max results per query (default: 10)"
+    )
     p_s.add_argument("--json", action="store_true", help="JSON output")
-    p_s.add_argument("--no-index", action="store_true",
-                     help="skip auto-indexing, only search already-indexed files")
+    p_s.add_argument(
+        "--no-index",
+        action="store_true",
+        help="skip auto-indexing, only search already-indexed files",
+    )
     # Keep old flag name for backwards compat
-    p_s.add_argument("--indexed-only", action="store_true",
-                     help=argparse.SUPPRESS)
-    p_s.add_argument("-y", "--yes", action="store_true",
-                     help="skip confirmation prompt before indexing")
-    p_s.add_argument("-e", "--ext", action="append", default=None, metavar="EXT",
-                     help="only include files with this extension (repeatable, e.g. -e .py -e .ts)")
-    p_s.add_argument("-E", "--exclude-ext", action="append", default=None, metavar="EXT",
-                     help="exclude files with this extension (repeatable, e.g. -E .yaml -E .json)")
-    p_s.add_argument("-x", "--exclude-pattern", action="append", default=None, metavar="REGEX",
-                     help="exclude chunks matching regex (repeatable, e.g. -x '\\d{4}-\\d{2}-\\d{2}')")
+    p_s.add_argument("--indexed-only", action="store_true", help=argparse.SUPPRESS)
+    p_s.add_argument(
+        "-y", "--yes", action="store_true", help="skip confirmation prompt before indexing"
+    )
+    p_s.add_argument(
+        "-e",
+        "--ext",
+        action="append",
+        default=None,
+        metavar="EXT",
+        help="only include files with this extension (repeatable, e.g. -e .py -e .ts)",
+    )
+    p_s.add_argument(
+        "-E",
+        "--exclude-ext",
+        action="append",
+        default=None,
+        metavar="EXT",
+        help="exclude files with this extension (repeatable, e.g. -E .yaml -E .json)",
+    )
+    p_s.add_argument(
+        "-x",
+        "--exclude-pattern",
+        action="append",
+        default=None,
+        metavar="REGEX",
+        help="exclude chunks matching regex (repeatable, e.g. -x '\\d{4}-\\d{2}-\\d{2}')",
+    )
     p_s.add_argument("--no-color", action="store_true", help="disable colors")
     p_s.add_argument("--debug", action="store_true", help="debug output")
     p_s.set_defaults(func=cmd_search)
@@ -1325,7 +1471,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_cfg = sub.add_parser("config", help="view or set configuration")
     p_cfg_sub = p_cfg.add_subparsers(dest="config_action", required=True)
     p_cfg_sub.add_parser("show", help="show all configuration")
-    p_cfg_provider = p_cfg_sub.add_parser("provider", help="set embedding provider (openai or local)")
+    p_cfg_provider = p_cfg_sub.add_parser(
+        "provider", help="set embedding provider (openai or local)"
+    )
     p_cfg_provider.add_argument("value", help="provider name: openai or local")
     p_cfg.add_argument("--debug", action="store_true")
     p_cfg.set_defaults(func=cmd_config)
@@ -1365,16 +1513,22 @@ def build_parser() -> argparse.ArgumentParser:
 
     # ── sweep ──
     p_sw = sub.add_parser("sweep", help="cleanup / remove indexed data")
-    p_sw.add_argument("--remove", nargs="+", metavar="PATH",
-                      help="remove specific files from index")
-    p_sw.add_argument("--clear-all", action="store_true",
-                      help="delete DB and recreate empty")
-    p_sw.add_argument("--clear-embeddings", type=int, metavar="DAYS",
-                      help="delete embeddings older than DAYS (0 = all)")
-    p_sw.add_argument("--retention-days", type=int, default=30,
-                      help="sweep retention window (default: 30)")
-    p_sw.add_argument("--no-optimize", action="store_true",
-                      help="skip FTS optimize + WAL checkpoint")
+    p_sw.add_argument(
+        "--remove", nargs="+", metavar="PATH", help="remove specific files from index"
+    )
+    p_sw.add_argument("--clear-all", action="store_true", help="delete DB and recreate empty")
+    p_sw.add_argument(
+        "--clear-embeddings",
+        type=int,
+        metavar="DAYS",
+        help="delete embeddings older than DAYS (0 = all)",
+    )
+    p_sw.add_argument(
+        "--retention-days", type=int, default=30, help="sweep retention window (default: 30)"
+    )
+    p_sw.add_argument(
+        "--no-optimize", action="store_true", help="skip FTS optimize + WAL checkpoint"
+    )
     p_sw.add_argument("--debug", action="store_true")
     p_sw.set_defaults(func=cmd_sweep)
 
@@ -1390,8 +1544,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_idx = sub.add_parser("index", help="index a file or directory")
     p_idx.add_argument("path", help="file or directory to index")
     p_idx.add_argument("-q", "--quiet", action="store_true")
-    p_idx.add_argument("-y", "--yes", action="store_true",
-                       help="skip confirmation prompt before indexing")
+    p_idx.add_argument(
+        "-y", "--yes", action="store_true", help="skip confirmation prompt before indexing"
+    )
     p_idx.add_argument("--debug", action="store_true")
     p_idx.set_defaults(func=cmd_index)
 
